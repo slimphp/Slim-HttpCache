@@ -126,7 +126,8 @@ class Cache implements MiddlewareInterface
         // Last-Modified header and conditional GET check
         $lastModified = $response->getHeaderLine('Last-Modified');
 
-        if ($lastModified) {
+        // If-None-Match is more accurate, so If-Modified-Since must be ignored when both are sent (RFC 9110, 13.1.3)
+        if ($lastModified && !$request->hasHeader('If-None-Match')) {
             if (!is_numeric($lastModified)) {
                 $lastModified = strtotime($lastModified);
             }

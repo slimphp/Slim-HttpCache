@@ -235,4 +235,21 @@ class CacheTest extends TestCase
         $streamFactory = $withStreamFactory ? new StreamFactory() : null;
         return new Cache($type, $maxAge, $mustRevalidate, $streamFactory);
     }
+
+    public function testETagWithCacheMissIgnoresIfModifiedSince(): void
+    {
+        $now = gmdate('D, d M Y H:i:s') . ' GMT';
+        $cache = $this->createCache('public', 86400, false, false);
+        $req = $this->requestFactory()
+            ->withHeader('If-None-Match', '"old"')
+            ->withHeader('If-Modified-Since', $now);
+
+        // Changed again within the second of the last modification.
+        $res = $this->createResponse()
+            ->withHeader('ETag', '"new"')
+            ->withHeader('Last-Modified', $now);
+        $res = $cache->process($req, $this->createRequestHandler($res));
+
+        $this->assertEquals(200, $res->getStatusCode());
+    }
 }
